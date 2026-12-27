@@ -18,6 +18,18 @@ and may be included in `.env.example`; provider API keys belong only in the
 ignored `.env.local` or a secret manager. The `TOMATO_MODEL` example is used by
 the reference agent; normal gateway clients still send `model` in each request.
 
+## Submission status
+
+| Checklist item | Status |
+| --- | --- |
+| Public source repository | Public; `.env.local` is ignored and not tracked. A high-confidence scan of tracked content and reachable history found no credential matches at the last audit. |
+| Local setup and `.env.example` | Documented below; `.env.example` contains blank provider keys. |
+| Test logins | No shared or seeded credentials. Create local admin/API credentials using the instructions below. |
+| Automated tests | `python -m unittest discover -s tests -v` passes locally; provider calls in the suite are mocked. |
+| Feature implementation | Gateway, controls, guardrails, cache, prompt/eval APIs, admin UI, shadow traffic, and read-only refund tool are implemented. |
+| External acceptance checks | Two independent live providers and the 50-concurrent-stream run have not been verified. The stream run may incur provider charges. |
+| Public deployment | [Live API docs](https://tomato-support-system.vercel.app/docs) and `/health` responded without authentication. The deployed `/` previously returned 404; local code now redirects `/` to `/docs`, so redeploy before sharing the root URL. |
+
 ```powershell
 $env:PROVIDER_A_BASE_URL = "https://provider-a.example"
 $env:PROVIDER_A_API_KEY = "..."
@@ -81,6 +93,28 @@ python -m tomato_gateway.admin create-team --name support --rate-limit-per-minut
 python -m tomato_gateway.admin create-key --team-id 1 --name support-service --rate-limit-per-minute 60
 python -m tomato_gateway.admin revoke-key --key-id 1
 ```
+
+### Local test logins
+
+There are no committed or shared test credentials. For an isolated local
+SQLite test database, create a team and issue a key (the raw API key is printed
+once and must be kept out of source control):
+
+```powershell
+$env:DATABASE_URL = "sqlite:///./tomato_control_plane.db"
+$env:USE_BUDGET = "false"
+$env:TOMATO_ADMIN_TOKEN = & .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+python -m tomato_gateway.admin create-team --name local-review --budget-limit 500 --rate-limit-per-minute 60
+python -m tomato_gateway.admin create-key --team-id <team-id> --name local-review-key
+```
+
+Replace `<team-id>` with the ID printed by `create-team`. Start the gateway in
+the same PowerShell session so it inherits these environment variables. Use the
+one-time team key as `Authorization: Bearer <key>` for gateway APIs. For
+`/admin`, the Basic Auth username is `admin` and the password is the generated
+`TOMATO_ADMIN_TOKEN`. There is no default admin password. For deployed testing,
+configure a separate admin token and create a disposable test team/key in the
+deployment database; do not reuse production credentials.
 
 A key-specific limit overrides the team's `rate_limit_per_minute` policy;
 otherwise the team policy or `DEFAULT_RATE_LIMIT_PER_MINUTE` (default 60) is
@@ -407,7 +441,10 @@ interactive documentation at `/docs`. The main routes are:
 
 | Route | Authentication | Purpose |
 | --- | --- | --- |
+| `GET /` | None | Redirect to interactive API docs |
 | `GET /health` | None | Process health |
+| `GET /docs` | None | Interactive OpenAPI docs |
+| `GET /admin` | HTTP Basic (`admin` / `TOMATO_ADMIN_TOKEN`) | Internal control-plane UI |
 | `POST /v1/chat/completions` | Team API key | OpenAI-compatible completion |
 | `GET /v1/prompts`, `POST /v1/prompts` | Team API key | List/create prompts |
 | `GET /v1/prompts/{name}` | Team API key | Read prompt and active version |
@@ -418,6 +455,14 @@ interactive documentation at `/docs`. The main routes are:
 | `POST /v1/evals/run` | Team API key | Run a bounded version/model comparison |
 | `GET /v1/evals/{run_id}` | Team API key | Read a team's evaluation result |
 | `GET /v1/admin/observability/summary` | `X-Tomato-Admin-Token` | Read latency and spend summaries |
+
+### AI usage log
+
+OpenCode with GPT-6 Luna assisted with implementation, test authoring, code
+organization, and documentation. The test suite was run locally; provider
+behavior is mocked in automated tests. No live model call was made as part of
+the final test run. AI assistance did not replace review of deployment-specific
+provider configuration, pricing, or the pending live load test.
 
 Before production rollout:
 

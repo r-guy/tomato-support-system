@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 
 from .api.controllers import router
 from .core.database import create_schema, should_auto_create_schema
@@ -24,6 +25,14 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Tomato AI Gateway", lifespan=lifespan)
+
+
+@app.get("/", include_in_schema=False)
+def homepage():
+    """Make the public deployment URL useful by landing on API documentation."""
+    return RedirectResponse(url="/docs", status_code=307)
+
+
 app.include_router(router)
 app.include_router(admin_ui_router)
 app.include_router(prompt_registry_router)
