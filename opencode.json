@@ -1,0 +1,50 @@
+{
+  "$schema": "https://opencode.ai",
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama",
+      "options": {
+        "baseURL": "http://127.0.0.1:11434/v1"
+      },
+      "models": {
+        "qwen3:4b-24k": {
+          "name": "Qwen 3 4B (24K)",
+          "reasoning": true,
+          "limit": {
+            "context": 24576,
+            "output": 8192
+          },
+          "variants": {
+            "off": { "reasoning_effort": "none" },
+            "low": { "reasoning_effort": "low" },
+            "medium": { "reasoning_effort": "medium" },
+            "high": { "reasoning_effort": "high" }
+          }
+        },
+        "gemma4:e2b-16k": {
+          "name": "Gemma 4 E2B Fast (16K)",
+          "limit": {
+            "context": 16384,
+            "output": 4096
+          }
+        },
+        "gemma4:26b-64k": {
+          "name": "Gemma 4 26B (64K)",
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "model": "ollama/qwen3:4b-24k",
+  "mcp": {
+    "ddg-search": {
+      "type": "local",
+      "command": ["uvx", "duckduckgo-mcp-server"],
+      "enabled": true
+    }
+  }
+}
