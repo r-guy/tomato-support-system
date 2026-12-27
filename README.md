@@ -8,7 +8,7 @@ uvicorn main:app --reload
 
 Application code is grouped under `tomato_gateway/` by responsibility (`api`,
 `core`, `providers`, `security`, `billing`, `storage`, `telemetry`, and
-`workers`). Repository layout details are in [`docs/architecture.md`](docs/architecture.md).
+`workers`). Repository layout details are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 Configure one or both OpenAI-compatible upstreams before sending completion
 requests. `*_URL` accepts the full `/v1/chat/completions` URL (or a `/v1`
